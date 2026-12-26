@@ -1,4 +1,5 @@
 // The teaching timeline runs from zero to one. Angles are in degrees.
+export const FIRST_STATION = 1;
 const clamp = x => Math.max(0, Math.min(1, x));
 function ramp(t, start, end) {
   const u = clamp((t - start) / (end - start));
@@ -15,8 +16,11 @@ function train(t, start, end, count) {
 }
 
 function phase(steps) {
-  const n = 1 + Math.ceil(steps);
-  return (Number.isInteger(steps) ? '工位 ' : '转至 ') + String(n).padStart(2,'0');
+  // The next port can be named before the tracked pocket aligns with it.
+  const n = FIRST_STATION + Math.ceil(steps);
+  const station = Number.isInteger(steps) ? n : null;
+  const label = (station === null ? '转至 ' : '工位 ') + String(n).padStart(2, '0');
+  return {station, label};
 }
 
 export function pose(value, detail = false) {
@@ -24,8 +28,9 @@ export function pose(value, detail = false) {
   const t = detail ? 0.8 + 0.2 * u : u;
   const steps = train(t, .16, .84, 4);
   const opening = 68 * (1 - ramp(t, 0, .13) + ramp(t, .87, 1));
-  const label = t < .16 ? '01 合爪' : t > .84 ? '05 开爪' : phase(steps);
-  return {turn: -45 * steps, opening, label};
+  const {station, label: position} = phase(steps);
+  const label = t < .16 ? '01 合爪' : t > .84 ? '05 开爪' : position;
+  return {turn: -45 * steps, opening, station, label};
 }
 
 // Transforms are relative to each mesh in the closed GLB. Distances are in metres.
